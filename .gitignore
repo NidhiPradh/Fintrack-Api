@@ -1,0 +1,15 @@
+﻿
+# Visual Studio temporary files
+.vs/
+*.user
+*.suo
+
+# Build files
+bin/
+obj/
+
+# IDE files
+.vscode/
+
+# Sensitive configuration
+appsettings.Development.json
