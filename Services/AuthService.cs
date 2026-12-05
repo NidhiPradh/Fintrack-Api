@@ -30,12 +30,15 @@ public class AuthService : IAuthService
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var email = request.Email.Trim().ToLowerInvariant();
+        int stateId = request.StateId;
+        int countryId = request.CountryId;
+        int districtId = request.DistrictId;
 
         if (await _users.EmailExistsAsync(email, ct))
             throw new ConflictException("Email is already registered.");
 
         var hash = BCrypt.Net.BCrypt.HashPassword(request.Password);   // never store plain text
-        var userId = await _users.CreateAsync(request.FullName.Trim(), email, hash, ct);
+        var userId = await _users.CreateAsync(request.FullName.Trim(), email, hash,stateId, countryId, districtId, ct);
         var user = (await _users.GetByIdAsync(userId, ct))!;
 
         return await IssueTokensAsync(user, ct);

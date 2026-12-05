@@ -8,6 +8,12 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; }
+    public int StateId { get; set; }
+    public int CountryId { get; set; }
+    public int DistrictId { get; set; }
+    public string PhoneNumber { get; set; } = string.Empty;
+    public IFormFile? ProfilePicture { get; set; }
+
 }
 
 public class Account
@@ -52,4 +58,42 @@ public class RecurringTransaction
     public string Frequency { get; set; } = string.Empty;
     public DateOnly NextDueDate { get; set; }
     public bool IsActive { get; set; }
+}
+public class Country
+{
+    public int CountryId { get; set; }
+
+    public string CountryName { get; set; } = string.Empty;
+
+    public string CountryCode { get; set; } = string.Empty;
+
+    // One country can have multiple states
+    public List<State> States { get; set; } = new();
+}
+public class State
+{
+    public int StateId { get; set; }
+
+    public string StateName { get; set; } = string.Empty;
+
+    // Foreign key
+    public int CountryId { get; set; }
+
+    // Navigation property
+    public Country? Country { get; set; }
+
+    // One state can have multiple districts
+    public List<District> Districts { get; set; } = new();
+}
+public class District
+{
+    public int DistrictId { get; set; }
+
+    public string DistrictName { get; set; } = string.Empty;
+
+    // Foreign key
+    public int StateId { get; set; }
+
+    // Navigation property
+    public State? State { get; set; }
 }
