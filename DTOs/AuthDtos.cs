@@ -10,6 +10,10 @@ public class RegisterRequest
     public string Email { get; set; } = string.Empty;
     [Required, StringLength(100, MinimumLength = 8)]
     public string Password { get; set; } = string.Empty;
+    public int CountryId { get; set; }
+    public int StateId { get; set; }
+    public int DistrictId { get; set; }
+    public IFormFile? ProfilePicture { get; set; }
 }
 
 public class LoginRequest

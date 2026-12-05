@@ -16,8 +16,8 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDataAccess(this IServiceCollection services, IConfiguration config)
     {
-        var connectionString = config.GetConnectionString("FinTrackDb")
-            ?? throw new InvalidOperationException("Connection string 'FinTrackDb' is missing.");
+        var connectionString = config.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
 
         services.AddSingleton(NpgsqlDataSource.Create(connectionString));   // pooled, thread-safe
         services.AddScoped<IUnitOfWork, UnitOfWork>();
