@@ -1,6 +1,7 @@
 using FinTrack.API.Common;
 using FinTrack.API.Data;
 using FinTrack.API.DTOs;
+using FinTrack.API.IService;
 using FinTrack.API.Models;
 using FinTrack.API.Repositories;
 
@@ -12,7 +13,7 @@ public interface IAuthService
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct);
     Task<AuthResponse> RefreshAsync(string refreshToken, CancellationToken ct);
     Task LogoutAsync(int userId, string refreshToken, CancellationToken ct);
-    Task<List<User>> GetAllUsersAsync(CancellationToken ct);
+    //Task<List<User>> GetAllUsersAsync(CancellationToken ct);
 }
 
 public class AuthService : IAuthService
@@ -21,27 +22,43 @@ public class AuthService : IAuthService
     private readonly IRefreshTokenRepository _refreshTokens;
     private readonly ITokenService _tokens;
     private readonly IUnitOfWork _uow;
+    private readonly IFileStorageService _fileStorage;
 
-    public AuthService(IUserRepository users, IRefreshTokenRepository refreshTokens, ITokenService tokens, IUnitOfWork uow)
+    public AuthService(IUserRepository users, IRefreshTokenRepository refreshTokens, ITokenService tokens, IFileStorageService fileStorage,IUnitOfWork uow)
     {
-        _users = users; _refreshTokens = refreshTokens; _tokens = tokens; _uow = uow;
+        _users = users; 
+        _refreshTokens = refreshTokens;
+        _tokens = tokens; 
+        _uow = uow;
+        _fileStorage = fileStorage;
     }
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
-        int stateId = request.StateId;
-        int countryId = request.CountryId;
-        int districtId = request.DistrictId;
+        try 
+        {
+            string? imagePath = null;
+            if (request.ProfileImage is { Length: > 0 })
+                imagePath = await _fileStorage.SaveProfileImageAsync(request.ProfileImage, ct);
+            var email = request.Email.Trim().ToLowerInvariant();
+            int stateId = request.StateId;
+            int countryId = request.CountryId;
+            int districtId = request.DistrictId;
 
-        if (await _users.EmailExistsAsync(email, ct))
-            throw new ConflictException("Email is already registered.");
+            if (await _users.EmailExistsAsync(email, ct))
+                throw new ConflictException("Email is already registered.");
 
-        var hash = BCrypt.Net.BCrypt.HashPassword(request.Password);   // never store plain text
-        var userId = await _users.CreateAsync(request.FullName.Trim(), email, hash,stateId, countryId, districtId, ct);
-        var user = (await _users.GetByIdAsync(userId, ct))!;
+            var hash = BCrypt.Net.BCrypt.HashPassword(request.Password);   // never store plain text
+            var profileImagePath = imagePath;      // new
+            var userId = await _users.CreateAsync(request.FullName.Trim(), email, hash, stateId, countryId, districtId, profileImagePath, ct);
+            var user = (await _users.GetByIdAsync(userId, ct))!;
+            return await IssueTokensAsync(user, ct);
+        }
+        catch(Exception ex)
+        { 
+            return ex.Message != null ? throw new Exception(ex.Message) : throw new Exception("An error occurred during registration.");
+        }
 
-        return await IssueTokensAsync(user, ct);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
@@ -95,9 +112,5 @@ public class AuthService : IAuthService
         };
     }
 
-    public async Task<List<User>> GetAllUsersAsync(CancellationToken ct)
-    {
-        var users = await _users.GetAllUserAsync(ct);
-        return users;
-    }
+    
 }

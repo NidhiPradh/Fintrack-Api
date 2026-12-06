@@ -1,5 +1,6 @@
 using FinTrack.API.Common;
 using FinTrack.API.DTOs;
+using FinTrack.API.IService;
 using FinTrack.API.Models;
 using FinTrack.API.Repositories;
 using FinTrack.API.Services;
@@ -14,13 +15,18 @@ public class AuthController : BaseApiController
 {
     private readonly IAuthService _auth;
     private readonly IUserRepository _user;
-    public AuthController(IAuthService auth, IUserRepository user)
+    private readonly IUserService _userService;
+    public AuthController(IAuthService auth, IUserRepository user, IUserService userService)
     {
         _auth = auth;
         _user = user;
+        _userService = userService;
     }
+
     [AllowAnonymous, HttpPost("register")]
-    public async Task<ActionResult<ApiResponse<AuthResponse>>> Register(RegisterRequest request, CancellationToken ct)
+    [Consumes("multipart/form-data")]
+
+    public async Task<ActionResult<ApiResponse<AuthResponse>>> Register([FromForm] RegisterRequest request, CancellationToken ct)
     {
         var obj = await _auth.RegisterAsync(request, ct);
         return Success(obj);
@@ -32,12 +38,12 @@ public class AuthController : BaseApiController
        var loginReq= await _auth.LoginAsync(request, ct);
         return Success(loginReq);
     }
-    [HttpGet("all-user")]
-    public async Task<ActionResult<ApiResponse<List<User>>>> GetAllUser(CancellationToken ct)
-    {
-        var userList = await _auth.GetAllUsersAsync(ct);
-        return Success(userList);
-    }
+    //[HttpGet("all-user")]
+    //public async Task<ActionResult<ApiResponse<List<User>>>> GetAllUser(CancellationToken ct)
+    //{
+    //    var userList = await _auth.GetAllUsersAsync(ct);
+    //    return Success(userList);
+    //}
 
     [AllowAnonymous, HttpPost("refresh")]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> Refresh(RefreshTokenRequest request, CancellationToken ct) =>
@@ -54,7 +60,7 @@ public class AuthController : BaseApiController
     {
         try
         {
-            var countries = await _user.GetAllCountriesAsync(ct);
+            var countries = await _userService.GetAllCountriesAsync(ct);
             return Success(countries);
         }
         catch (Exception ex)
@@ -67,7 +73,7 @@ public class AuthController : BaseApiController
     {
         try
         {
-            var states = await _user.GetStatesByCountryAsync(countryid,ct);            
+            var states = await _userService.GetAllStatesAsync(countryid,ct);            
             return Success(states);
         }
         catch (Exception ex)
@@ -81,7 +87,8 @@ public class AuthController : BaseApiController
     {
         try
         {
-            var districts = await _user.GetDistrictByStateIdAsync(stateId,ct);
+            //public Task<List<District>> GetDisctrictByStateIdAsync(int stateId, CancellationToken ct);
+            var districts = await _userService.GetDisctrictByStateIdAsync(stateId,ct);
             return Success(districts);
         }
         catch (Exception ex)
@@ -95,7 +102,7 @@ public class AuthController : BaseApiController
     {
         try
         {
-            var user = await _user.GetByIdAsync(UserId, ct);
+            var user = await _userService.GetUserByIdAsync(UserId, ct);
             if (user == null)
             {
                 return NotFound($"User with ID {UserId} not found.");
@@ -107,4 +114,18 @@ public class AuthController : BaseApiController
             return StatusCode(500, $"Internal server error: {ex.Message}");
         }
     }
+    //[HttpPost("update-profile")]
+
+    //public async Task<ActionResult<ApiResponse<RegisterRequest>>> UpdateProdileAsync(CancellationToken ct)
+    //{
+    //    try
+    //    {
+    //        var users = await _userService.UpdateProdileAsync(ct);
+    //        return Success(users);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        return StatusCode(500, $"Internal server error: {ex.Message}");
+    //    }
+    //}
 }

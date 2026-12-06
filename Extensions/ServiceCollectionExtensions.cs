@@ -2,6 +2,7 @@ using System.Text;
 using FinTrack.API.BackgroundJobs;
 using FinTrack.API.Common;
 using FinTrack.API.Data;
+using FinTrack.API.IService;
 using FinTrack.API.Repositories;
 using FinTrack.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
         services.AddScoped<IRecurringTransactionRepository, RecurringTransactionRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
+        
         return services;
     }
 
@@ -55,6 +57,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISavingsGoalService, SavingsGoalService>();
         services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IFileStorageService, FileStorageService>();
+
+
 
         services.AddHostedService<RecurringTransactionWorker>();
         return services;

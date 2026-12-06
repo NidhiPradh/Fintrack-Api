@@ -13,7 +13,8 @@ public class RegisterRequest
     public int CountryId { get; set; }
     public int StateId { get; set; }
     public int DistrictId { get; set; }
-    public IFormFile? ProfilePicture { get; set; }
+    public IFormFile? ProfileImage { get; set; }   
+
 }
 
 public class LoginRequest

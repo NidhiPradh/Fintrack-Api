@@ -18,15 +18,21 @@ public sealed class DbExecutor : IDbExecutor
         _logger = logger;
     }
 
-    public async Task<List<T>> QueryAsync<T>(string sql, object? param = null, CancellationToken ct = default) where T : new()
+
+    public async Task<List<T>> QueryAsync<T>(string sql,object? param = null,CancellationToken ct = default) where T : new()
     {
         try
         {
-            return await RunAsync(sql, param, async cmd =>
+            List<T> result = await RunAsync(sql, param, async cmd =>
             {
                 await using var reader = await cmd.ExecuteReaderAsync(ct);
-                return await EntityMapper.MapAllAsync<T>(reader, ct);
+
+                List<T> data = await EntityMapper.MapAllAsync<T>(reader, ct);
+
+                return data;
             }, ct);
+
+            return result;
         }
         catch (Exception ex)
         {
@@ -34,6 +40,7 @@ public sealed class DbExecutor : IDbExecutor
             throw;
         }
     }
+
 
     public async Task<T?> QueryFirstOrDefaultAsync<T>(string sql, object? param = null, CancellationToken ct = default) where T : class, new()
     {
