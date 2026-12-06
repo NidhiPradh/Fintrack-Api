@@ -13,3 +13,4 @@ obj/
 
 # Sensitive configuration
 appsettings.Development.json
+wwwroot/uploads/

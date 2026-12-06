@@ -1,37 +1,37 @@
-using Npgsql;
+using Dapper;
 
 namespace FinTrack.API.Data;
 
 /// <summary>
-/// Turns an anonymous object (new { UserId = 1 }) or a dictionary into parameterised
-/// NpgsqlParameters. SQL text never contains user-supplied values -> no SQL injection.
+/// Converts parameter values before passing them to Dapper.
 /// </summary>
 internal static class ParameterBinder
 {
-    public static void Bind(NpgsqlCommand command, object? param)
+    public static DynamicParameters Build(object? param)
     {
-        if (param is null) return;
+        var parameters = new DynamicParameters();
+        if (param is null) return parameters;
 
         if (param is IDictionary<string, object?> dict)
         {
-            foreach (var (key, value) in dict) Add(command, key, value);
-            return;
+            foreach (var (key, value) in dict) parameters.Add(key, Normalize(value));
+            return parameters;
         }
 
         foreach (var prop in param.GetType().GetProperties())
-            Add(command, prop.Name, prop.GetValue(param));
+            parameters.Add(prop.Name, Normalize(prop.GetValue(param)));
+
+        return parameters;
     }
 
-    private static void Add(NpgsqlCommand command, string name, object? value)
+    private static object? Normalize(object? value)
     {
-        value = value switch
+        return value switch
         {
             // timestamp WITHOUT time zone cannot accept Kind=Utc
             DateTime { Kind: DateTimeKind.Utc or DateTimeKind.Local } dt => DateTime.SpecifyKind(dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() : dt, DateTimeKind.Unspecified),
             Enum e => e.ToString(),
             _ => value
         };
-
-        command.Parameters.Add(new NpgsqlParameter { ParameterName = name, Value = value ?? DBNull.Value });
     }
 }

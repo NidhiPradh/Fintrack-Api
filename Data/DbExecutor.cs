@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Data;
+using Dapper;
 using Npgsql;
 
 namespace FinTrack.API.Data;
@@ -19,20 +21,12 @@ public sealed class DbExecutor : IDbExecutor
     }
 
 
-    public async Task<List<T>> QueryAsync<T>(string sql,object? param = null,CancellationToken ct = default) where T : new()
+    public async Task<List<T>> QueryAsync<T>(string sql, object? param = null, CancellationToken ct = default) where T : new()
     {
         try
         {
-            List<T> result = await RunAsync(sql, param, async cmd =>
-            {
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-
-                List<T> data = await EntityMapper.MapAllAsync<T>(reader, ct);
-
-                return data;
-            }, ct);
-
-            return result;
+            return await RunAsync(sql, param,
+                async (connection, command) => (await connection.QueryAsync<T>(command)).AsList(), ct);
         }
         catch (Exception ex)
         {
@@ -46,11 +40,8 @@ public sealed class DbExecutor : IDbExecutor
     {
         try
         {
-            return await RunAsync(sql, param, async cmd =>
-            {
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                return await EntityMapper.MapFirstAsync<T>(reader, ct);
-            }, ct);
+            return await RunAsync(sql, param,
+                (connection, command) => connection.QueryFirstOrDefaultAsync<T>(command), ct);
         }
         catch (Exception ex)
         {
@@ -63,11 +54,8 @@ public sealed class DbExecutor : IDbExecutor
     {
         try
         {
-            return await RunAsync(sql, param, async cmd =>
-            {
-                var value = await cmd.ExecuteScalarAsync(ct);
-                return value is null or DBNull ? default : (T?)DbValueConverter.Convert(value, typeof(T));
-            }, ct);
+            return await RunAsync(sql, param,
+                (connection, command) => connection.ExecuteScalarAsync<T>(command), ct);
         }
         catch (Exception ex)
         {
@@ -80,7 +68,8 @@ public sealed class DbExecutor : IDbExecutor
     {
         try
         {
-            return await RunAsync(sql, param, cmd => cmd.ExecuteNonQueryAsync(ct), ct);
+            return await RunAsync(sql, param,
+                (connection, command) => connection.ExecuteAsync(command), ct);
         }
         catch (Exception ex)
         {
@@ -93,7 +82,11 @@ public sealed class DbExecutor : IDbExecutor
     /// Uses the active unit-of-work transaction when present; otherwise opens a short-lived
     /// pooled connection for this single command.
     /// </summary>
-    private async Task<TResult> RunAsync<TResult>(string sql, object? param, Func<NpgsqlCommand, Task<TResult>> action, CancellationToken ct)
+    private async Task<TResult> RunAsync<TResult>(
+        string sql,
+        object? param,
+        Func<IDbConnection, CommandDefinition, Task<TResult>> action,
+        CancellationToken ct)
     {
         var tx = _unitOfWork.Transaction;
         var connection = tx?.Connection;
@@ -107,11 +100,13 @@ public sealed class DbExecutor : IDbExecutor
                 connection = owned;
             }
 
-            await using var command = new NpgsqlCommand(sql, connection, tx);
-            ParameterBinder.Bind(command, param);
-
+            var command = new CommandDefinition(
+                sql,
+                ParameterBinder.Build(param),
+                transaction: tx,
+                cancellationToken: ct);
             var sw = Stopwatch.StartNew();
-            var result = await action(command);
+            var result = await action(connection, command);
             sw.Stop();
 
             if (sw.ElapsedMilliseconds >= SlowQueryMs)

@@ -6,5 +6,5 @@
 3. `dotnet restore && dotnet run` then open `/swagger`.
 
 ## Layers
-Controllers -> Services (business rules) -> Repositories (SQL) -> `IDbExecutor` (only class touching Npgsql) -> PostgreSQL.
+Controllers -> Services (business rules) -> Repositories (SQL) -> `IDbExecutor` (Dapper over Npgsql) -> PostgreSQL.
 `IUnitOfWork` provides atomic multi-statement operations; `IDbExecutor` auto-enlists in the active transaction.

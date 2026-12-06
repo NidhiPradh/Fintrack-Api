@@ -1,4 +1,5 @@
 using System.Text;
+using Dapper;
 using FinTrack.API.BackgroundJobs;
 using FinTrack.API.Common;
 using FinTrack.API.Data;
@@ -20,6 +21,8 @@ public static class ServiceCollectionExtensions
         var connectionString = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
 
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
         services.AddSingleton(NpgsqlDataSource.Create(connectionString));   // pooled, thread-safe
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDbExecutor, DbExecutor>();
